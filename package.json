@@ -1,0 +1,25 @@
+{
+  "name": "privacy-mcq-exam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-first MCQ Online Exam Platform with Browser/Session Integrity and Explainable Behavioral Telemetry",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "vercel-build": "npm run db:generate --prefix backend && npm run build --prefix frontend",
+    "db:generate": "npm run db:generate --prefix backend",
+    "db:push": "npm run db:push --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.9",
+    "@neon/env": "^2.1.12"
+  }
+}

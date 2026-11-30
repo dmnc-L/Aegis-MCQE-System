@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Exam {
+  id                  String    @id @default(cuid())
+  title               String
+  description         String
+  durationMinutes     Int       @default(20)
+  requireFullscreen   Boolean   @default(true)
+  isPublished         Boolean   @default(true)
+  anomalyConfigJson   String    // JSON-encoded AnomalyConfig
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  questions           Question[]
+  attempts            Attempt[]
+}
+
+model Question {
+  id            String   @id @default(cuid())
+  examId        String
+  exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  orderIndex    Int
+  prompt        String
+  optionsJson   String   // JSON array of strings
+  correctIndex  Int
+  points        Int      @default(1)
+}
+
+model Attempt {
+  id                  String           @id @default(cuid())
+  examId              String
+  exam                Exam             @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId           String           // Actual student identifier visible to instructor
+  studentName         String?          // Optional student display name visible to instructor
+  studentIdHash       String           // HMAC-SHA256 hash for correlation & telemetry logs
+  consentAcceptedAt   DateTime
+  consentVersion      String           @default("1.0")
+  sessionToken        String
+  ipHash              String
+  userAgentHash       String
+  status              String           @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED
+  startedAt           DateTime         @default(now())
+  submittedAt         DateTime?
+  lastHeartbeatAt     DateTime         @default(now())
+  answersJson         String           @default("{}") // Map of questionId -> selectedIndex
+  mcqScore            Int?
+  mcqMaxScore         Int?
+  integrityScore      Int              @default(0) // 0-100
+  riskLevel           String           @default("LOW") // LOW | MEDIUM | HIGH
+  scoreBreakdownJson  String           @default("[]") // JSON array of ScoreContribution
+  reviewStatus        String           @default("Under Review") // Under Review | Cleared | Escalated
+  reviewNote          String           @default("")
+  reviewedAt          DateTime?
+  retentionExpiresAt  DateTime
+  events              TelemetryEvent[]
+
+  @@index([examId, studentIdHash, status])
+  @@index([retentionExpiresAt])
+}
+
+model TelemetryEvent {
+  id            String   @id @default(cuid())
+  attemptId     String
+  attempt       Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  studentIdHash String
+  questionId    String?
+  eventType     String
+  category      String   // INTEGRITY | BEHAVIORAL | SESSION
+  timestamp     DateTime
+  metadataJson  String   @default("{}")
+  createdAt     DateTime @default(now())
+
+  @@index([attemptId, timestamp])
+}
