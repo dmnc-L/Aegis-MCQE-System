@@ -78,16 +78,14 @@ TELEMETRY_RATE_LIMIT_MAX=120
 
 ---
 
-## 5. All-in-One Vercel Deployment Guide
+## 5. Multi-Service Vercel Deployment Guide
 
-Both the React frontend (`frontend/dist`) and the Express serverless API (`api/[...all].ts`) deploy together under a single Vercel project using `vercel.json`. Because both share the same origin, no cross-origin CORS configuration is required in production.
+Both the Express API (`backend` service) and the React Vite SPA (`frontend` service) deploy together under a single Vercel project using [Vercel Services](https://vercel.com/docs/services) in `vercel.json`. Because both share the same origin, no cross-origin CORS configuration is required in production.
 
-### Step 1: Create a Hosted PostgreSQL Database (Neon or Supabase)
-1. Create a free PostgreSQL database on **Neon** (https://neon.tech) or **Supabase** (https://supabase.com).
-2. Copy the PostgreSQL connection string (e.g., `postgresql://USER:PASSWORD@HOST/DB?sslmode=require`).
-3. Push the Prisma schema and run the idempotent seed script from your local machine against your hosted database:
+### Step 1: Hosted PostgreSQL Database (Neon)
+1. Provisioned via `neon init` + `neon deploy` (or create a PostgreSQL database on **Neon** / **Supabase**).
+2. Push the Prisma schema and run the idempotent seed script:
    ```bash
-   # In backend/.env (or exported in your shell), set DATABASE_URL to your Neon/Supabase URL
    npm run install:all
    npm run db:generate
    npm run db:push
@@ -95,17 +93,17 @@ Both the React frontend (`frontend/dist`) and the Express serverless API (`api/[
    ```
 
 ### Step 2: Deploy to Vercel
-1. Import the repository into **Vercel** and keep **Root Directory** set to the repository root (`.`).
-2. Vercel will automatically detect `vercel.json`:
-   - **Build Command**: `npm run vercel-build` (runs `prisma generate` and builds `frontend/dist`)
-   - **Output Directory**: `frontend/dist`
-   - **Serverless Function**: `api/[...all].ts` handles all `/api/*` requests via the exported Express `app`
+1. Import the repository into **Vercel** with **Root Directory** set to the repository root (`.`).
+2. `vercel.json` configures two services and top-level rewrites:
+   - **`backend` service** (`root: "backend"`, `framework: "express"`, `entrypoint: "src/index.ts"`, `buildCommand: "npm run db:generate && npm run build"`) — exposed at `/api/(.*)`
+   - **`frontend` service** (`root: "frontend"`, `framework: "vite"`) — exposed at `/(.*)`
 3. In **Vercel Project Settings → Environment Variables**, configure:
-   - `DATABASE_URL`: Your Neon or Supabase PostgreSQL connection string
+   - `DATABASE_URL`: Your Neon pooled PostgreSQL connection string
+   - `DATABASE_URL_UNPOOLED`: Your Neon direct PostgreSQL connection string
    - `PSEUDONYM_SALT`: A strong random 32+ character secret
    - `TELEMETRY_RETENTION_DAYS`: `30` (or your desired retention window)
    - *(Optional)* `VITE_API_URL`: Leave unset in production so the frontend uses same-origin `/api/...` paths.
-4. Click **Deploy**. Once live, open your Vercel URL and test both **Student View** and **Instructor View**.
+4. Click **Deploy** (or run `vercel dev` locally to test both services together). Once live, open your Vercel URL and test both **Student View** and **Instructor View**.
 
 ---
 
