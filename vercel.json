@@ -5,11 +5,13 @@
       "root": "backend",
       "framework": "express",
       "entrypoint": "src/index.ts",
+      "installCommand": "npm install",
       "buildCommand": "npm run db:generate && npm run build"
     },
     "frontend": {
       "root": "frontend",
-      "framework": "vite"
+      "framework": "vite",
+      "installCommand": "npm install"
     }
   },
   "rewrites": [
